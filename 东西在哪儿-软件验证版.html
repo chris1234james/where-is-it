@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>东西在哪儿 · Chris 的软件验证版</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background:#000; color:#f5f5f7; min-height:100vh;
+    padding: 28px 18px 60px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  .kicker { color:#d4af37; font-size:13px; font-weight:700; letter-spacing:.18em; margin-bottom:10px; }
+  h1 { font-size:52px; font-weight:900; letter-spacing:-.02em; line-height:1.05; transform:scaleY(.92); transform-origin:left top; }
+  .sub { color:#a1a1a6; font-size:16px; line-height:1.6; margin:14px 0 26px; }
+  .sub b { color:#f5f5f7; }
+  .card { background:#1c1c1e; border:1px solid #2c2c2e; border-radius:22px; padding:20px; margin-bottom:16px; }
+  .card h2 { font-size:20px; font-weight:800; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:#a1a1a6; margin:12px 0 6px; }
+  input[type=text] {
+    width:100%; background:#000; border:1px solid #3a3a3c; border-radius:14px;
+    color:#f5f5f7; font-size:17px; padding:14px 16px; outline:none;
+  }
+  input[type=text]:focus { border-color:#d4af37; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .chip {
+    background:#2c2c2e; color:#f5f5f7; border:1px solid #3a3a3c; border-radius:999px;
+    padding:8px 14px; font-size:14px; cursor:pointer;
+  }
+  .chip:active { background:#d4af37; color:#000; }
+  .icons { display:flex; gap:8px; margin-top:6px; }
+  .icon-btn {
+    font-size:24px; background:#000; border:2px solid #3a3a3c; border-radius:14px;
+    width:52px; height:52px; cursor:pointer;
+  }
+  .icon-btn.on { border-color:#d4af37; background:#2c2c2e; }
+  .big-btn {
+    width:100%; margin-top:18px; background:#d4af37; color:#000; border:none; border-radius:16px;
+    font-size:18px; font-weight:800; padding:16px; cursor:pointer;
+  }
+  .big-btn:active { opacity:.85; }
+  .ghost-btn {
+    width:100%; margin-top:10px; background:transparent; color:#a1a1a6; border:1px solid #3a3a3c;
+    border-radius:16px; font-size:15px; padding:13px; cursor:pointer;
+  }
+  #answer { display:none; border-color:#d4af37; }
+  #answer .where { font-size:34px; font-weight:900; line-height:1.2; margin:6px 0; }
+  #answer .meta { color:#a1a1a6; font-size:14px; line-height:1.7; }
+  .item { display:flex; gap:14px; align-items:flex-start; padding:16px 0; border-bottom:1px solid #2c2c2e; }
+  .item:last-child { border-bottom:none; padding-bottom:2px; }
+  .item .emoji { font-size:30px; background:#000; border-radius:14px; width:56px; height:56px;
+    display:flex; align-items:center; justify-content:center; flex:none; }
+  .item .name { font-size:18px; font-weight:800; }
+  .item .loc { color:#d4af37; font-size:16px; font-weight:700; margin-top:2px; }
+  .item .time { color:#a1a1a6; font-size:13px; margin-top:3px; line-height:1.5; }
+  .item .ops { margin-left:auto; display:flex; flex-direction:column; gap:6px; flex:none; }
+  .small-btn { background:#2c2c2e; color:#f5f5f7; border:none; border-radius:10px;
+    font-size:13px; padding:7px 12px; cursor:pointer; white-space:nowrap; }
+  .small-btn:active { background:#d4af37; color:#000; }
+  .tag { display:inline-block; font-size:11px; color:#000; background:#a1a1a6; border-radius:6px;
+    padding:2px 7px; font-weight:700; vertical-align:2px; margin-left:6px; }
+  .tag.missing { background:#ff453a; color:#fff; }
+  .empty { color:#a1a1a6; text-align:center; padding:22px 0 8px; line-height:1.7; }
+  .foot { color:#6e6e73; font-size:13px; line-height:1.8; margin-top:22px; }
+  .foot b { color:#a1a1a6; }
+  .toast {
+    position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(80px);
+    background:#f5f5f7; color:#000; font-weight:700; font-size:15px;
+    padding:13px 22px; border-radius:999px; transition:transform .3s; z-index:9; white-space:nowrap;
+  }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">CHRIS 的新想法 · 软件验证版</div>
+  <h1>东西在哪儿</h1>
+  <p class="sub">不用芯片，不用花钱。<b>放下东西时随手记一句，丢了直接问。</b><br>数据只存在你自己的浏览器里。</p>
+
+  <div class="card">
+    <h2>🔍 找东西</h2>
+    <input type="text" id="ask" placeholder="比如：我钥匙呢 / 耳机在哪">
+    <button class="big-btn" id="askBtn">问它</button>
+    <div id="answer" style="margin-top:16px;">
+      <div class="meta" id="answerName"></div>
+      <div class="where" id="answerWhere"></div>
+      <div class="meta" id="answerMeta"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📌 记一下放哪了</h2>
+    <label>什么东西</label>
+    <input type="text" id="itemName" placeholder="比如：宿舍钥匙">
+    <div class="icons" id="iconRow"></div>
+    <label>放在哪</label>
+    <input type="text" id="itemPlace" placeholder="比如：宿舍桌上，电脑旁边">
+    <div class="chips" id="placeChips"></div>
+    <button class="big-btn" id="saveBtn">记好了</button>
+  </div>
+
+  <div class="card">
+    <h2>🧺 我记过的东西 <span id="count" style="color:#a1a1a6;font-size:15px;"></span></h2>
+    <div id="list"></div>
+    <button class="ghost-btn" id="clearSamples">删掉示例，开始记我自己的</button>
+  </div>
+
+  <p class="foot">
+    <b>这个版本在验证什么：</b>硬件版要跟 AirTag 拼芯片和定位网络，先不碰。软件版只测一件事——
+    你愿不愿意放下东西时随手记 5 秒。先自己用 7 天：如果你真的靠它找回过东西、
+    或者同学看了说“我也想要”，这个想法就值得继续做；要是你自己都懒得记，硬件版做了也卖不动，及时止损。
+  </p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'where-is-it-v1';
+const ICONS = ['🔑','🎧','📱','💳','🎒','☂️','📚','🔋'];
+const PLACES = ['宿舍桌上','书包里','床头','琴房','教室抽屉','外套口袋','洗手台边','乐谱夹里'];
+let pickedIcon = ICONS[0];
+
+function seed() {
+  const now = Date.now();
+  return [
+    { id:'s1', name:'宿舍钥匙', icon:'🔑', place:'宿舍桌上，电脑旁边', ts: now - 2*3600e3, sample:true, missing:false,
+      history:[{place:'外套口袋', ts: now - 26*3600e3}] },
+    { id:'s2', name:'耳机', icon:'🎧', place:'书包侧兜', ts: now - 5*3600e3, sample:true, missing:false, history:[] },
+    { id:'s3', name:'校园卡', icon:'💳', place:'乐谱夹里', ts: now - 30*3600e3, sample:true, missing:false, history:[] },
+  ];
+}
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch(e) {}
+  const s = seed(); save(s); return s;
+}
+function save(items) { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch(e) {} }
+let items = load();
+
+function ago(ts) {
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 1) return '刚刚';
+  if (m < 60) return m + ' 分钟前';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + ' 小时前';
+  return Math.floor(h / 24) + ' 天前';
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render() {
+  const list = document.getElementById('list');
+  document.getElementById('count').textContent = items.length ? '· ' + items.length + ' 件' : '';
+  document.getElementById('clearSamples').style.display = items.some(i => i.sample) ? '' : 'none';
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">还没有记录。<br>下次放下钥匙，就在上面记一句。</div>';
+    return;
+  }
+  list.innerHTML = items.slice().sort((a,b) => b.ts - a.ts).map(i => `
+    <div class="item">
+      <div class="emoji">${i.icon}</div>
+      <div>
+        <div class="name">${esc(i.name)}${i.sample ? '<span class="tag">示例</span>' : ''}${i.missing ? '<span class="tag missing">找不到</span>' : ''}</div>
+        <div class="loc">📍 ${esc(i.place)}</div>
+        <div class="time">${ago(i.ts)}记的${i.history && i.history.length ? ' · 之前在：' + i.history.map(h => esc(h.place)).join(' → ') : ''}</div>
+      </div>
+      <div class="ops">
+        <button class="small-btn" onclick="moveItem('${i.id}')">换位置</button>
+        <button class="small-btn" onclick="toggleMissing('${i.id}')">${i.missing ? '找到了' : '找不到'}</button>
+        <button class="small-btn" onclick="delItem('${i.id}')">删除</button>
+      </div>
+    </div>`).join('');
+}
+
+function moveItem(id) {
+  const i = items.find(x => x.id === id); if (!i) return;
+  const p = prompt('「' + i.name + '」现在放哪了？', '');
+  if (!p || !p.trim()) return;
+  i.history = (i.history || []).concat([{ place: i.place, ts: i.ts }]).slice(-3);
+  i.place = p.trim(); i.ts = Date.now(); i.missing = false; i.sample = false;
+  save(items); render(); toast('记好了：' + i.name + ' 在 ' + i.place);
+}
+function toggleMissing(id) {
+  const i = items.find(x => x.id === id); if (!i) return;
+  i.missing = !i.missing; save(items); render();
+  toast(i.missing ? '先去「' + i.place + '」看看' : '找到啦 🎉');
+}
+function delItem(id) {
+  items = items.filter(x => x.id !== id); save(items); render();
+}
+
+document.getElementById('saveBtn').onclick = () => {
+  const name = document.getElementById('itemName').value.trim();
+  const place = document.getElementById('itemPlace').value.trim();
+  if (!name || !place) { toast('东西和位置都要填哦'); return; }
+  const exist = items.find(i => i.name === name);
+  if (exist) {
+    exist.history = (exist.history || []).concat([{ place: exist.place, ts: exist.ts }]).slice(-3);
+    exist.place = place; exist.ts = Date.now(); exist.missing = false; exist.sample = false; exist.icon = pickedIcon;
+  } else {
+    items.push({ id: 'i' + Date.now(), name, icon: pickedIcon, place, ts: Date.now(), sample:false, missing:false, history:[] });
+  }
+  save(items); render();
+  document.getElementById('itemName').value = '';
+  document.getElementById('itemPlace').value = '';
+  toast('记好了，下次丢了来问我');
+};
+
+function ask() {
+  const q = document.getElementById('ask').value.trim();
+  const box = document.getElementById('answer');
+  if (!q) { toast('先说你要找什么'); return; }
+  const clean = q.replace(/在哪里|找不到了|找不到|哪去了|在哪|我|的|呢|？|\?| /g, '');
+  const hit = items.find(i => clean && (i.name.includes(clean) || clean.includes(i.name)))
+           || items.find(i => clean && [...clean].some(c => i.name.includes(c)));
+  box.style.display = 'block';
+  if (!hit) {
+    document.getElementById('answerName').textContent = '没记过这个 😢';
+    document.getElementById('answerWhere').textContent = '这次帮不上';
+    document.getElementById('answerMeta').textContent = '找到之后在下面记一句，下次就能直接问了。常丢的东西：钥匙、耳机、校园卡，先把这三样记上。';
+    return;
+  }
+  document.getElementById('answerName').textContent = hit.icon + ' ' + hit.name + ' 最后记的位置是';
+  document.getElementById('answerWhere').textContent = '📍 ' + hit.place;
+  document.getElementById('answerMeta').textContent =
+    ago(hit.ts) + '记的。' +
+    (hit.history && hit.history.length ? '再之前在：' + hit.history.map(h => h.place).join(' → ') + '，不在的话按这个顺序找。' : '不在的话，想想你最后一次用它是在哪。');
+}
+document.getElementById('askBtn').onclick = ask;
+document.getElementById('ask').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+
+document.getElementById('clearSamples').onclick = () => {
+  items = items.filter(i => !i.sample); save(items); render(); toast('示例删完，开始记你自己的');
+};
+
+const iconRow = document.getElementById('iconRow');
+ICONS.forEach(ic => {
+  const b = document.createElement('button');
+  b.className = 'icon-btn' + (ic === pickedIcon ? ' on' : '');
+  b.textContent = ic;
+  b.onclick = () => { pickedIcon = ic; [...iconRow.children].forEach(x => x.classList.toggle('on', x === b)); };
+  iconRow.appendChild(b);
+});
+const chips = document.getElementById('placeChips');
+PLACES.forEach(p => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = p;
+  b.onclick = () => { document.getElementById('itemPlace').value = p; };
+  chips.appendChild(b);
+});
+
+render();
+</script>
+</body>
+</html>
